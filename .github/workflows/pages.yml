@@ -1,0 +1,49 @@
+name: Pages
+
+# Publishes the Vanilla UI Kit demo site to the ORG ROOT URL
+# (https://vanilla-ui-kit.github.io/) by mirroring vanilla-ui-kit/components
+# at main. That repo is the single source of truth; this one only deploys.
+#
+# Triggers: pushes here, a six-hourly schedule (picks up merges to the
+# components repo without needing cross-repo credentials — it is public),
+# and manual dispatch for an immediate refresh.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out the site source (vanilla-ui-kit/components@main)
+        uses: actions/checkout@v4
+        with:
+          repository: vanilla-ui-kit/components
+          ref: main
+
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
